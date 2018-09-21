@@ -272,3 +272,128 @@ await DB.table('test_user').where('age','>',5).limit(1,2).select();
 await DB.table('test_user').where('age', '>', 5).limit('1,2').select();
 ```
 
+### group
+GROUP方法也是连贯操作方法之一，通常用于结合合计函数，根据一个或多个列对结果集进行分组 。
+group方法只有一个参数，并且只能使用字符串。
+```
+await DB.table('test_user').group('username,age').select();
+```
+
+### having
+HAVING方法也是连贯操作之一，用于配合group方法完成从分组的结果中筛选（通常是聚合条件）数据。
+having方法只有一个参数，并且只能使用字符串，例如：
+```
+await DB.table('test_user').field('username,max(age)').group('id').having('count(age)>3').select();
+```
+
+### join
+join通常有下面几种类型，不同类型的join操作会影响返回的数据结果。
+* INNER JOIN: 等同于 JOIN（默认的JOIN类型）,如果表中有至少一个匹配，则返回行
+* LEFT JOIN: 即使右表中没有匹配，也从左表返回所有的行
+* RIGHT JOIN: 即使左表中没有匹配，也从右表返回所有的行
+* FULL JOIN: 只要其中一个表中存在匹配，就返回行
+JOIN方法也是连贯操作方法之一，用于根据两个或多个表中的列之间的关系，从这些表中查询数据。
+```
+// INNER JOIN
+await DB.table('test_user a').join('test_score b','a.id = b.user_id').select();
+// LEFT JOIN
+await DB.table('test_user a').join('test_score b','a.id = b.user_id','LEFT').select();
+await DB.table('test_user a').leftJoin('test_score b', 'a.id = b.user_id').select();
+// 关联多张表
+await DB.table('test_user a').join('test_score b','a.id = b.user_id','LEFT').join('test_health c','b.user_id = c.user_id','LEFT').select();
+```
+
+### distinct
+DISTINCT 方法用于返回唯一不同的值 。
+```
+await DB.table('test_user').distinct(true).field('username').select();
+```
+
+### lock
+Lock方法是用于数据库的锁机制，如果在查询或者执行操作的时候使用：
+```
+await DB.table('test_user').where('id', 1).lock().find();
+```
+
+### comment
+COMMENT方法 用于在生成的SQL语句中添加注释内容，例如：
+```
+await DB.table('test_user').comment('哈哈哈哈').select();
+```
+
+### fetchSql
+fetchSql用于直接返回SQL而不是执行查询，适用于任何的CURD操作方法。 例如：
+```
+await DB.table('test_user').fetchSql().select();
+// 输出结果为
+SELECT * FROM test_user
+```
+
+### force
+force 方法用于数据集的强制索引操作，例如：
+```
+await DB.table('test_user').force('add_time').select();
+```
+
+### bind
+bind方法用于手动参数绑定，大多数情况，无需进行手动绑定，系统会在查询和写入数据的时候自动使用参数绑定。
+bind方法用法如下：
+```
+await DB.table('test_user').where("age > :age AND username = :username").bind({
+     'age': 4,
+     "username": 'hello'
+}).select();
+await DB.table('test_user').where('id', ':id').bind({"id": 4}).select();
+```
+
+## 高级查询
+快捷查询方式是一种多字段相同查询条件的简化写法，可以进一步简化查询条件的写法，在多个字段之间用|分割表示OR查询，用&分割表示AND查询，可以实现下面的查询，例如：
+```
+await DB.table('test_user').where('username|nickname','like','%hello%').where('add_time&password','>',0).find();
+```
+可以进行多个条件的批量条件查询定义，例如：
+```
+await DB.table('test_user')
+.where({
+    "username": ['like', '%hello'],
+    "age": ['>', 0],
+})
+.find();
+```
+
+## 聚合查询
+在应用中我们经常会用到一些统计数据，例如当前所有（或者满足某些条件）的用户数、所有用户的最大积分、用户的平均成绩等等，
+```
+方法	说明
+count	统计数量，参数是要统计的字段名（可选）
+max	获取最大值，参数是要统计的字段名（必须）
+min	获取最小值，参数是要统计的字段名（必须）
+avg	获取平均值，参数是要统计的字段名（必须）
+sum	获取总分，参数是要统计的字段名（必须）
+```
+例如：
+```
+await DB.table('test_user').max('age');
+await DB.table('test_user').avg('age');
+await DB.table('test_user').min('age');
+await DB.table('test_user').sum('age');
+await DB.table('test_user').count('age');
+```
+
+
+## 事务操作
+使用事务处理的话，需要数据库引擎支持事务处理。比如 MySQL 的 MyISAM 不支持事务处理，需要使用 InnoDB 引擎。
+```
+let db = await DB.startTrans();
+try {
+    await db.table('test_user').find();
+    await db.table('test_user').where('username','aaaa').delete();
+    await db.commit();
+}catch (e) {
+    await db.rollback();
+}
+```
+
+
+
+

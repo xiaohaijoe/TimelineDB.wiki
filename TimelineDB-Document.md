@@ -224,3 +224,51 @@ let res = await DB.table('test_user user, test_score score').where('user.id = sc
 ```
 await DB.table({"test_user": "user","test_score": "score").where('user.id = score.user_id').select();
 ```
+
+### field
+field方法属于模型的连贯操作方法之一，主要目的是标识要返回或者操作的字段，可以用于查询和写入操作。
+```
+await DB.table('test_user').field('id,username,age').select();
+```
+这里使用field方法指定了查询的结果集中包含id,title,content三个字段的值。执行的SQL相当于：
+```
+SELECT id,username,age FROM test_user
+```
+可以给某个字段设置别名，例如：
+```
+await DB.table('test_user').field('username as name,age').select();
+```
+可以在field方法中直接使用函数，例如：
+```
+await DB.table('test_user').field('id,sum(age)').select();
+```
+数组方式的定义可以为某些字段定义别名，例如：
+```
+await DB.table('test_user').field({'id': 'id', 'username': 'name', 'age': 'aaa'}).select();
+```
+对于一些更复杂的字段要求，数组的优势则更加明显，例如：
+```
+await DB.table('test_user').field({'id': 'id', 'concat(username,"-",id)': 'truename', 'LEFT(username,3)': 'sub_name'}).select();
+```
+获取所有字段:
+```
+await DB.table('test_user').field('*').select();
+```
+
+### order
+order方法属于模型的连贯操作方法之一，用于对操作的结果排序。
+```
+await DB.table('test_user').order('age desc,id asc').select();
+```
+
+### limit
+limit方法也是模型类的连贯操作方法之一，主要用于指定查询和操作的数量，特别在分页查询的时候使用较多。
+```
+await DB.table('test_user').where('age','>',5).limit(2).select();
+```
+用于分页查询是limit方法比较常用的场合，例如：
+```
+await DB.table('test_user').where('age','>',5).limit(1,2).select();
+await DB.table('test_user').where('age', '>', 5).limit('1,2').select();
+```
+

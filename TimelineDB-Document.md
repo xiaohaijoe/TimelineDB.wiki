@@ -215,4 +215,12 @@ await DB.table('test_user').where("age > :age AND username = :username").bind({
         }).find();
 ```
 ### table
-
+table方法主要用于指定操作的数据表。
+如果需要对多表进行操作，可以这样使用：
+```
+let res = await DB.table('test_user user, test_score score').where('user.id = score.user_id').select();
+```
+为了尽量避免和mysql的关键字冲突，可以建议使用数组方式定义，例如：
+```
+await DB.table({"test_user": "user","test_score": "score").where('user.id = score.user_id').select();
+```

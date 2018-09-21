@@ -1,0 +1,134 @@
+# TimelineDB 简单介绍
+TimelineDB是一个面向node.js的orm数据库操作框架，非完美移植于ThinkPHP 5.0的数据库框架<br>
+主要特性包括：<br>
+1. 类拆分为Connection（连接器）/Query（查询器）/Builder（SQL生成器）
+2. Query对象查询
+3. 链式操作
+4. 抛弃node.js异步操作，避免Promise回调地狱
+
+## 运行Demo方法：
+1. 补充数据库配置信息（host,user,password,database）
+2. 导入./test.sql
+3. cnpm install
+4. npm run dev
+
+# 详细说明
+## 初始化
+```
+import Connection from './database/connection'
+let config = {
+    host: 'xxx.xxx.xxx.xxx',
+    user: 'root',
+    password: 'xxxxxx',
+    database: 'xxxx',
+};
+Connection.initConnection(config);
+```
+
+## 基本使用
+直接使用数据库运行原生SQL操作
+```
+await DB.query('select * from test_user where username = ?', ['hello']);
+await DB.query('insert into test_user (username,password) values (?,?)', ['hello', '123456222']);
+```
+
+## 查询构造器
+### 查询数据
+```
+await DB.table('test_user').where('id', 1).find();
+```
+相当于SQL语句:
+```
+SELECT * FROM test_user WHERE  id = 1 LIMIT 1  
+```
+查询数据集使用：
+```
+await DB.table('test_user').where('username', 'hello').select();
+```
+查询某个字段的值可以用：
+```
+await DB.table('test_user').where('id', 1).value('username');
+```
+
+### 添加数据
+使用 Db 类的 insert 方法向数据库提交数据：
+```
+await DB.table('test_user').insert({"username": "hello","password": "123456","add_time": new Date().getTime() / 1000});
+```
+或者直接使用insertGetId方法新增数据并返回主键值：
+```
+await DB.table('test_user'). insertGetId({"username": "hello","password": "123456","add_time": new Date().getTime() / 1000});
+```
+
+### 更新数据
+更新数据表中的数据：
+```
+await DB.table('test_user').where('id', 1).update({"password": "1234422"});
+```
+更新某个字段的值：
+```
+await DB.table('test_user').where('id',1).setField('age',32);
+```
+自增或自减一个字段的值：
+```
+// 如果第二个参数不填，则默认为1
+await DB.table('test_user').where('id',1).setInc('age');
+await DB.table('test_user').where('id',1).setInc('age',2);
+await DB.table('test_user').where('id',1).setDec('age',2);
+await DB.table('test_user').where('id',1).inc('age',2).update();
+await DB.table('test_user').where('id',1).dec('age',2).update();
+// 不支持
+await DB.table('test_user').where('id',1).exp('username','UPPER(username)').update();  
+// 支持  
+await DB.table('test_user').where('id',1).update({"username" : ['exp' ,'UPPER(username)']})
+```
+
+### 删除数据
+await DB.table('test_user').where('username', 'hello').delete();
+
+### 查询方法
+可以使用where方法进行AND条件查询：
+```
+await DB.table('test_user').where('username','like','%hello').where('id',1).find();
+```
+多字段相同条件的AND查询可以简化为如下方式：
+```
+await DB.table('test_user').where('username&nickname','like','%hello%').find();
+```
+使用whereOr方法进行OR查询：
+```
+await DB.table('test_user').where('username','like','%hello%').whereOr('age','>',5).find();
+```
+多字段相同条件的OR查询可以简化为如下方式：
+```
+await DB.table('test_user').where('username|nickname', 'like', '%hello%').find();
+```
+
+### 查询语法
+查询表达式的使用格式：
+```
+where('字段名','表达式','查询条件');
+whereOr('字段名','表达式','查询条件');
+```
+表达式不分大小写，支持的查询表达式有下面几种，分别表示的含义是：<br>
+```
+    // 表达式	        含义
+    // EQ、=  	        等于（=）
+    // NEQ、<>	        不等于（<>）
+    // GT、>	            大于（>）
+    // EGT、>=	        大于等于（>=）
+    // LT、<	            小于（<）
+    // ELT、<=	        小于等于（<=）
+    // LIKE	            模糊查询
+    // [NOT] BETWEEN	（不在）区间查询
+    // [NOT] IN	        （不在）IN 查询
+    // [NOT] NULL	    查询字段是否（不）是NULL
+    // [NOT] EXISTS	    EXISTS查询
+    // EXP	            表达式查询，支持SQL语法
+    // 以下暂不支持
+    // > time	        时间比较
+    // < time	        时间比较
+    // between time	    时间比较
+    // notbetween time	时间比较
+```
+

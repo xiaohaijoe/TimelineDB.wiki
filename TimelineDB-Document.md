@@ -177,3 +177,42 @@ where('id','in','1,3,8');
 ```
 where('id','exp',' IN (1,3,8) ');
 ```
+
+### 链式操作
+数据库提供的链式操作方法，可以有效的提高数据存取的代码清晰度和开发效率，并且支持所有的CURD操作。
+使用也比较简单，假如我们现在要查询一个User表的满足状态为1的前10条记录，并希望按照用户的创建时间排序 ，代码如下：
+```
+await DB.table('test_user').where('username','hello').order('add_time desc').limit(10).select();
+```
+这里的where、order和limit方法就被称之为链式操作方法，除了select方法必须放到最后一个外（因为select方法并不是链式操作方法），链式操作的方法调用顺序没有先后，例如，下面的代码和上面的等效：
+```
+await DB.table('test_user').order('add_time desc').limit(10).where('username','hello').select();
+```
+其实不仅仅是查询方法可以使用连贯操作，包括所有的CURD方法都可以使用，例如：
+```
+await DB.table('test_user').order('add_time desc').where('username','hello').find();
+await DB.table('test_user').where('username','hello').delete();
+```
+
+#### where
+##### 数组条件
+可以通过数组方式批量设置查询条件。
+```
+let where = {};
+where['id'] = 1;
+where['username'] = 'hello';
+where['age'] = ['between', '2,50'];
+// 把查询条件传入查询方法
+await DB.table('test_user').where(where).select();
+```
+##### 表达式条件
+使用字符串条件直接查询和操作，例如：
+```
+await DB.table('test_user').where("age > 1 AND username = 'username'").find();
+await DB.table('test_user').where("age > :age AND username = :username").bind({
+            'age': 4,
+            "username": 'hello'
+        }).find();
+```
+### table
+

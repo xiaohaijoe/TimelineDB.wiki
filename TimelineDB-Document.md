@@ -131,4 +131,49 @@ whereOr('字段名','表达式','查询条件');
     // between time	    时间比较
     // notbetween time	时间比较
 ```
-
+#### EQ ：等于（=）
+```
+where('id','eq',100);
+where('id','=',100);
+where('id',100);
+```
+#### NEQ： 不等于（<>）
+```
+where('id','gt',100);
+where('id','>',100);
+```
+#### [NOT] BETWEEN ：同sql的[not] between
+查询条件支持字符串或者数组，例如：
+```
+where('id','between','1,8');
+where('id','between',[1,8]);
+// 查询条件就变成 id BETWEEN 1 AND 8
+```
+#### [NOT] IN： 同sql的[not] in
+查询条件支持字符串或者数组，例如：
+```
+where('id','not in','1,5,8');
+where('id','not in',[1,5,8]);
+// 查询条件就变成 id NOT IN (1,5, 8)
+```
+#### [NOT] NULL 
+查询字段是否（不）是Null，例如：
+```
+where('name', null);
+where('title','null');
+where('name','not null');
+```
+如果你需要查询一个字段的值为字符串null或者not null，应该使用：
+```
+where('title','=', 'null');
+where('name','=', 'not null');
+```
+#### EXP：表达式
+支持更复杂的查询情况 例如：
+```
+where('id','in','1,3,8');
+```
+可以改成：
+```
+where('id','exp',' IN (1,3,8) ');
+```
